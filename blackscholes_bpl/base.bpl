@@ -5,162 +5,70 @@ pdf ← _norm.density
 cdf ← _norm.cdf
 
 _on ← {⍹ ⍶}
-_is_rec ← { 0=≢ρω ? $f ; (•storage ι₀ω).kind ≡ "mixed" }
+_apply ← {[f p] ← ω ◇ f p}
+_bind ← {[ω α] _on _apply}
+_bind_all ← {(ι₀ω) : ((⊂α) _bind¨ :ω)}
+_is_rec ← {0=≢ρω ? $f ; (•storage ι₀ω).kind ≡ "mixed"}
 
-_rec_set ← {
-  [k v] ← ω
-  (⊂k) ∊ ι₀α ? r←α ◇ (k⌷r)←v ◇ r ;
-  α , k:v
+_req_pos ← {∧/,ω>0 ? 1×ω ; (α," needs to be larger than 0. Got '",(⍕ω),"'") •signal "DOMAIN"}
+_req_nonneg ← {∧/,ω≥0 ? 1×ω ; (α," cannot be negative. Got '",(⍕ω),"'") •signal "DOMAIN"}
+
+_unpack ← {
+  x ← ω ◇ ks ← ["S" "K" "T" "r" "sigma"]
+  _is_rec x ? q ← ((⊂"q") ∊ ι₀x) {α ? 1×ω.q ; 0.0} x ◇ ({1×(ω⊃x)}¨ ks) , [q] ;
+  ~((≢x) ∊ 5 6ₓ) ? ("Expected 5 or 6 parameters, got ",⍕≢x) •signal "LENGTH" ;
+  q ← ((≢x) > 5ₓ) {α ? 1×ω₋₁ ; 0.0} x
+  (1×¨ 5↑x) , [q]
 }
 
-_req_pos ← { ∧/,ω>0 ? 1×ω ; (α," needs to be larger than 0. Got '",(⍕ω),"'") •signal "DOMAIN" }
-_req_nonneg ← { ∧/,ω≥0 ? 1×ω ; (α," cannot be negative. Got '",(⍕ω),"'") •signal "DOMAIN" }
-
-unpack_params ← {
-  ks ← α ◇ x ← ω
-  _is_rec x ? {1×(ω⊃x)}¨ ks ;
-  (≢x) ≠ ≢ks ? ("Expected ",(⍕≢ks)," parameters, got ",⍕≢x) •signal "LENGTH" ;
-  1×¨x
-}
-
-unpack_params_q ← {
-  ks ← α ◇ x ← ω
-  n ← ≢ks
-  _is_rec x ? q ← ((⊂"q") ∊ ι₀x) {α ? 1×ω.q ; 0.0} x ◇ ({1×(ω⊃x)}¨ks) , [q] ;
-  ~((≢x) ∊ n + 0 1ₓ) ? ("Expected ",(⍕n)," or ",(⍕n+1ₓ)," parameters, got ",⍕≢x) •signal "LENGTH" ;
-  q ← ((≢x) > n) {α ? 1×ω₋₁ ; 0.0} x
-  (1×¨ n↑x) , [q]
-}
-
-_bsm_gamma ← {[S K T r sigma q d_1 d_2] ← ω ◇ sqT ← √T ◇ (*-q×T) × (pdf d_1) ÷ S×sigma×sqT}
-_bsm_dual_gamma ← {[S K T r sigma q d_1 d_2] ← ω ◇ sqT ← √T ◇ (*-r×T) × (pdf d_2) ÷ K×sigma×sqT}
-_bsm_vega ← {[S K T r sigma q d_1 d_2] ← ω ◇ S × (*-q×T) × (pdf d_1) × √T}
-_bsm_vanna ← {[S K T r sigma q d_1 d_2] ← ω ◇ (-(*-q×T)) × (pdf d_1) × d_2 ÷ sigma}
-_bsm_vomma ← {[S K T r sigma q d_1 d_2] ← ω ◇ (_bsm_vega ω) × d_1 × d_2 ÷ sigma}
-
-_bsm_veta ← {
-  [S K T r sigma q d_1 d_2] ← ω
-  sqT ← √T
-  (-S × (*-q×T) × (pdf d_1) × sqT) × q + ((r-q) × d_1 ÷ sigma×sqT) - (1 + d_1×d_2) ÷ 2×T
-}
-
-_bsm_phi ← {
-  [S K T r sigma q d_1 d_2] ← ω
-  s_2 ← sigma²
-  ef ← (-1 ÷ 2×s_2×T) × ((⊛K÷S) - ((r-q) - 0.5×s_2)×T)²
-  (*-r×T) × (÷K) × (÷√π2×s_2×T) × *ef
-}
-
-_bsm_speed ← {
-  [S K T r sigma q d_1 d_2] ← ω
-  (-(_bsm_gamma ω) ÷ S) × 1 + d_1 ÷ sigma×√T
-}
-
-_bsm_zomma ← {
-  [S K T r sigma q d_1 d_2] ← ω
-  (_bsm_gamma ω) × ((d_1×d_2) - 1) ÷ sigma
-}
-
-_bsm_color ← {
-  [S K T r sigma q d_1 d_2] ← ω
-  sqT ← √T
-  ssT ← sigma×sqT
-  (-(*-q×T) × (pdf d_1) ÷ 2×S×T×ssT) × 1 + (2×q×T) + d_1 × ((2×(r-q)×T) - d_2×ssT) ÷ ssT
-}
-
-_bsm_ultima ← {
-  [S K T r sigma q d_1 d_2] ← ω
-  d_12 ← d_1×d_2
-  (-(_bsm_vega ω) ÷ sigma²) × (d_12 × 1-d_12) + d_1² + d_2²
-}
-
-BlackScholesBase ← {
-  [S K T r sigma q] ← ["S" "K" "T" "r" "sigma"] unpack_params_q ω
+_bsm_state ← {
+  [S K T r sigma q] ← _unpack ω
   S ← "Asset price (S)" _req_pos S
   K ← "Strike price (K)" _req_pos K
   T ← "Time to maturity (T)" _req_pos T
   sigma ← "Volatility (sigma)" _req_pos sigma
   q ← "Annual dividend yield (q)" _req_nonneg q
   r ← 1×r
-  sqT ← √T
-  d_1 ← ((⊛S÷K) + ((r-q) + 0.5×sigma²)×T) ÷ sigma×sqT
-  d_2 ← d_1 - sigma×sqT
-  p ← [S K T r sigma q d_1 d_2]
-  ["S":S ; "K":K ; "T":T ; "r":r ; "sigma":sigma ; "q":q ; "_d1":d_1 ; "_d2":d_2 ; "gamma":(p _on _bsm_gamma) ; "dual_gamma":(p _on _bsm_dual_gamma) ; "vega":(p _on _bsm_vega) ; "vanna":(p _on _bsm_vanna) ; "vomma":(p _on _bsm_vomma) ; "veta":(p _on _bsm_veta) ; "phi":(p _on _bsm_phi) ; "speed":(p _on _bsm_speed) ; "zomma":(p _on _bsm_zomma) ; "color":(p _on _bsm_color) ; "ultima":(p _on _bsm_ultima)]
+  sqT ← √T ◇ ssT ← sigma×sqT ◇ dq ← *-q×T ◇ dr ← *-r×T
+  d_1 ← ((⊛S÷K) + ((r-q) + ⊽⁻sigma²)×T) ÷ ssT
+  d_2 ← d_1 - ssT
+  n_1 ← pdf d_1 ◇ n_2 ← pdf d_2
+  N_1 ← cdf d_1 ◇ N_2 ← cdf d_2 ◇ M_1 ← cdf -d_1 ◇ M_2 ← cdf -d_2
+  [S: K: T: r: sigma: q: sqT: ssT: dq: dr: d_1: d_2: n_1: n_2: N_1: N_2: M_1: M_2:]
 }
 
-_bsm_lambda ← {((ω.delta 0) × ω.S) ÷ ω.price 0}
-_bsm_alpha ← {(|ω.theta 0) ÷ (ω.gamma 0) + 1e¯9}
-_core_greeks ← {["delta":(ω.delta 0) ; "gamma":(ω.gamma 0) ; "vega":(ω.vega 0) ; "theta":(ω.theta 0) ; "rho":(ω.rho 0)]}
-_itm_proxies ← {["in_the_money":(ω.in_the_money 0) ; "dual_delta":(ω.dual_delta 0)]}
-_bsm_all_greeks ← {["delta":(ω.delta 0) ; "spot_delta":(ω.spot_delta 0) ; "gamma":(ω.gamma 0) ; "vega":(ω.vega 0) ; "theta":(ω.theta 0) ; "epsilon":(ω.epsilon 0) ; "rho":(ω.rho 0) ; "lambda_greek":(_bsm_lambda ω) ; "vanna":(ω.vanna 0) ; "charm":(ω.charm 0) ; "vomma":(ω.vomma 0) ; "veta":(ω.veta 0) ; "phi":(ω.phi 0) ; "speed":(ω.speed 0) ; "zomma":(ω.zomma 0) ; "color":(ω.color 0) ; "ultima":(ω.ultima 0) ; "dual_delta":(ω.dual_delta 0) ; "dual_gamma":(ω.dual_gamma 0) ; "alpha":(_bsm_alpha ω)]}
+_gamma ← {ω.(dq × n_1 ÷ S×ssT)}
+_dual_gamma ← {ω.(dr × n_2 ÷ K×ssT)}
 
-bsm_finalize ← {
-  [base spec] ← ω
-  o ← base , spec
-  o , ["lambda_greek":(o _on _bsm_lambda) ; "alpha":(o _on _bsm_alpha) ; "get_core_greeks":(o _on _core_greeks) ; "get_itm_proxies":(o _on _itm_proxies) ; "get_all_greeks":(o _on _bsm_all_greeks)]
-}
+_vega ← {ω.(S × dq × n_1 × sqT)}
+_vanna ← {ω.(-dq × n_1 × d_2 ÷ sigma)}
+_vomma ← {ω.((_vega ω) × d_1 × d_2 ÷ sigma)}
 
-_b_76_gamma ← {[F K T r sigma d_1 d_2] ← ω ◇ (*-r×T) × (pdf d_1) ÷ F×sigma×√T}
-_b_76_vega ← {[F K T r sigma d_1 d_2] ← ω ◇ F × (*-r×T) × (pdf d_1) × √T}
-_b_76_vanna ← {[F K T r sigma d_1 d_2] ← ω ◇ ((_b_76_vega ω) ÷ F) × 1 - d_1 ÷ sigma×√T}
-_b_76_vomma ← {[F K T r sigma d_1 d_2] ← ω ◇ (_b_76_vega ω) × d_1 × d_2 ÷ sigma}
+_veta ← {ω.((-_vega ω) × q + ((r-q) × d_1 ÷ ssT) - (1 + d_1×d_2) ÷ ⊽T)}
+_phi ← {ω.(dr × (÷K) × (÷√π⊽ssT²) × *((-÷⊽ssT²) × ((⊛K÷S) - ((r-q) - ⊽⁻sigma²)×T)²))}
 
-Black_76Base ← {
-  [F K T r sigma] ← ["F" "K" "T" "r" "sigma"] unpack_params ω
-  F ← "F" _req_pos F
-  K ← "K" _req_pos K
-  T ← "T" _req_pos T
-  sigma ← "sigma" _req_pos sigma
-  r ← 1×r
-  sqT ← √T
-  d_1 ← ((⊛F÷K) + 0.5×sigma²×T) ÷ sigma×sqT
-  d_2 ← d_1 - sigma×sqT
-  p ← [F K T r sigma d_1 d_2]
-  ["F":F ; "K":K ; "T":T ; "r":r ; "sigma":sigma ; "_d1":d_1 ; "_d2":d_2 ; "gamma":(p _on _b_76_gamma) ; "vega":(p _on _b_76_vega) ; "vanna":(p _on _b_76_vanna) ; "vomma":(p _on _b_76_vomma)]
-}
+_speed ← {ω.((-(_gamma ω) ÷ S) × 1 + d_1 ÷ ssT)}
+_zomma ← {ω.((_gamma ω) × ((d_1×d_2) - 1) ÷ sigma)}
+_color ← {ω.((-dq × n_1 ÷ ⊽S×T×ssT) × 1 + (⊽q×T) + d_1 × ((⊽(r-q)×T) - d_2×ssT) ÷ ssT)}
+_ultima ← {d_12 ← ω.(d_1×d_2) ◇ ω.((-(_vega ω) ÷ sigma²) × (d_12 × 1-d_12) + d_1² + d_2²)}
 
-_b_76_all_greeks ← {["delta":(ω.delta 0) ; "gamma":(ω.gamma 0) ; "vega":(ω.vega 0) ; "theta":(ω.theta 0) ; "rho":(ω.rho 0) ; "vanna":(ω.vanna 0) ; "vomma":(ω.vomma 0) ; "alpha":(_bsm_alpha ω)]}
+_SHARED ← ["gamma":_gamma ; "dual_gamma":_dual_gamma ; "vega":_vega ; "vanna":_vanna ; "vomma":_vomma ; "veta":_veta ; "phi":_phi ; "speed":_speed ; "zomma":_zomma ; "color":_color ; "ultima":_ultima]
 
-b_76_finalize ← {
-  [base spec] ← ω
-  o ← base , spec
-  o , ["alpha":(o _on _bsm_alpha) ; "get_core_greeks":(o _on _core_greeks) ; "get_all_greeks":(o _on _b_76_all_greeks)]
-}
+_lambda ← {((ω.delta 0) × ω.S) ÷ ω.price 0}
+_alpha ← {(|ω.theta 0) ÷ (ω.gamma 0) + 1e¯9}
 
-binary_d_2_dT ← {[S K T r sigma d_1 d_2] ← ω ◇ (-d_2 ÷ 2×T) + (r - 0.5×sigma²) ÷ sigma×√T}
-bin_gamma ← {[S K T r sigma d_1 d_2] ← ω ◇ (-(*-r×T) × (pdf d_2) × d_1) ÷ S² × sigma² × T}
+_eval_keys ← {ks ← α ◇ o ← ω ◇ ks : ({f←ω⊃o ◇ f 0}¨ ks)}
+_CORE_KEYS ← ["delta" "gamma" "vega" "theta" "rho"]
+_ITM_KEYS ← ["in_the_money" "dual_delta"]
+_ALL_KEYS ← ["delta" "spot_delta" "gamma" "vega" "theta" "epsilon" "rho" "lambda_greek" "vanna" "charm" "vomma" "veta" "phi" "speed" "zomma" "color" "ultima" "dual_delta" "dual_gamma" "alpha"]
 
-BinaryBase ← {
-  [S K T r sigma] ← ["S" "K" "T" "r" "sigma"] unpack_params ω
-  S ← "Asset price (S)" _req_pos S
-  K ← "Strike price (K)" _req_pos K
-  T ← "Time to maturity (T)" _req_pos T
-  sigma ← "Volatility (sigma)" _req_pos sigma
-  r ← 1×r
-  sqT ← √T
-  d_1 ← ((⊛S÷K) + (r + 0.5×sigma²)×T) ÷ sigma×sqT
-  d_2 ← d_1 - sigma×sqT
-  p ← [S K T r sigma d_1 d_2]
-  ["S":S ; "K":K ; "T":T ; "r":r ; "sigma":sigma ; "_d1":d_1 ; "_d2":d_2 ; "gamma":(p _on bin_gamma)]
-}
+_fields ← {ω.([S: K: T: r: sigma: q: "_d1":d_1 "_d2":d_2])}
 
-binary_finalize ← {
-  [base spec] ← ω
-  o ← base , spec
-  o , ["get_core_greeks":(o _on _core_greeks)]
-}
+BlackScholesBase ← {p ← _bsm_state ω ◇ (_fields p) , p _bind_all _SHARED}
 
-_struct_calc ← {[lv ws a] ← ω ◇ +/ ws × {f←a⊃ω ◇ f 0}¨ lv}
-_struct_lambda ← {[lv ws spot] ← ω ◇ ((_struct_calc [lv ws "delta"]) × spot) ÷ _struct_calc [lv ws "price"]}
-_struct_alpha ← {[lv ws] ← ω ◇ (|_struct_calc [lv ws "theta"]) ÷ (_struct_calc [lv ws "gamma"]) + 1e¯9}
-
-_struct_all_greeks ← {["delta":(ω.delta 0) ; "spot_delta":(ω.spot_delta 0) ; "gamma":(ω.gamma 0) ; "vega":(ω.vega 0) ; "theta":(ω.theta 0) ; "epsilon":(ω.epsilon 0) ; "rho":(ω.rho 0) ; "lambda_greek":(ω.lambda_greek 0) ; "vanna":(ω.vanna 0) ; "charm":(ω.charm 0) ; "vomma":(ω.vomma 0) ; "veta":(ω.veta 0) ; "phi":(ω.phi 0) ; "speed":(ω.speed 0) ; "zomma":(ω.zomma 0) ; "color":(ω.color 0) ; "ultima":(ω.ultima 0) ; "dual_delta":(ω.dual_delta 0) ; "dual_gamma":(ω.dual_gamma 0) ; "alpha":(ω.alpha 0)]}
-
-BlackScholesStructureBase ← {
-  [legs ws] ← ω
-  lv ← :legs
-  spot ← (↑lv).S
-  m ← ["price":([lv ws "price"] _on _struct_calc) ; "delta":([lv ws "delta"] _on _struct_calc) ; "spot_delta":([lv ws "spot_delta"] _on _struct_calc) ; "dual_delta":([lv ws "dual_delta"] _on _struct_calc) ; "theta":([lv ws "theta"] _on _struct_calc) ; "epsilon":([lv ws "epsilon"] _on _struct_calc) ; "rho":([lv ws "rho"] _on _struct_calc) ; "gamma":([lv ws "gamma"] _on _struct_calc) ; "dual_gamma":([lv ws "dual_gamma"] _on _struct_calc) ; "vega":([lv ws "vega"] _on _struct_calc) ; "lambda_greek":([lv ws spot] _on _struct_lambda) ; "vanna":([lv ws "vanna"] _on _struct_calc) ; "charm":([lv ws "charm"] _on _struct_calc) ; "vomma":([lv ws "vomma"] _on _struct_calc) ; "veta":([lv ws "veta"] _on _struct_calc) ; "phi":([lv ws "phi"] _on _struct_calc) ; "speed":([lv ws "speed"] _on _struct_calc) ; "zomma":([lv ws "zomma"] _on _struct_calc) ; "color":([lv ws "color"] _on _struct_calc) ; "ultima":([lv ws "ultima"] _on _struct_calc) ; "alpha":([lv ws] _on _struct_alpha)]
-  legs , m , ["get_core_greeks":(m _on _core_greeks) ; "get_all_greeks":(m _on _struct_all_greeks)]
+bsm_option ← {
+  p ← _bsm_state ω
+  o ← (_fields p) , (p _bind_all _SHARED) , p _bind_all α
+  o ← o , ["lambda_greek":(o _on _lambda) ; "alpha":(o _on _alpha)]
+  o , ["get_core_greeks":(o _on (_CORE_KEYS↣_eval_keys)) ; "get_itm_proxies":(o _on (_ITM_KEYS↣_eval_keys)) ; "get_all_greeks":(o _on (_ALL_KEYS↣_eval_keys))]
 }

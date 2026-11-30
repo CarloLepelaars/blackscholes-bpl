@@ -3,7 +3,7 @@ project:
 website:
   title: blackscholes-bpl
   site-url: https://CarloLepelaars.github.io/blackscholes-bpl
-  description: Black-Scholes-Merton, Black-76, binary options, and option structures
+  description: Black-Scholes-Merton European call and put option pricing and Greeks
     in native BPL (BasedPL)
   repo-branch: main
   repo-url: https://github.com/CarloLepelaars/blackscholes-bpl

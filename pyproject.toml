@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "blackscholes-bpl"
 dynamic = ["version"]
-description = "Black-Scholes-Merton, Black-76, binary options, and option structures in native BPL (BasedPL)"
+description = "Black-Scholes-Merton European call and put option pricing and Greeks in native BPL (BasedPL)"
 readme = "README.md"
 requires-python = ">=3.12"
 license = "MIT"
