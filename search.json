@@ -1,0 +1,262 @@
+[
+  {
+    "objectID": "base.html",
+    "href": "base.html",
+    "title": "base",
+    "section": "",
+    "text": "\\[\\phi(x) = \\frac{1}{\\sqrt{2\\pi}} e^{-\\frac{1}{2}x^2}, \\qquad \\Phi(x) = \\frac{1}{2}\\left[1 + \\operatorname{erf}\\!\\left(\\frac{x}{\\sqrt{2}}\\right)\\right]\\]\nBacked by BasedPL’s native •distribution \"normal\", which pervades scalars and arrays.\n\n%%bpl\n#| export_bpl: true\n_norm ← •distribution \"normal\"\npdf ← _norm.density\ncdf ← _norm.cdf",
+    "crumbs": [
+      "base"
+    ]
+  },
+  {
+    "objectID": "base.html#standard-normal-distribution",
+    "href": "base.html#standard-normal-distribution",
+    "title": "base",
+    "section": "",
+    "text": "\\[\\phi(x) = \\frac{1}{\\sqrt{2\\pi}} e^{-\\frac{1}{2}x^2}, \\qquad \\Phi(x) = \\frac{1}{2}\\left[1 + \\operatorname{erf}\\!\\left(\\frac{x}{\\sqrt{2}}\\right)\\right]\\]\nBacked by BasedPL’s native •distribution \"normal\", which pervades scalars and arrays.\n\n%%bpl\n#| export_bpl: true\n_norm ← •distribution \"normal\"\npdf ← _norm.density\ncdf ← _norm.cdf",
+    "crumbs": [
+      "base"
+    ]
+  },
+  {
+    "objectID": "base.html#probability-factors-d_1-d_2-state",
+    "href": "base.html#probability-factors-d_1-d_2-state",
+    "title": "base",
+    "section": "Probability Factors (\\(d_1\\), \\(d_2\\)) & State",
+    "text": "Probability Factors (\\(d_1\\), \\(d_2\\)) & State\n\\[d_1 = \\frac{\\ln\\!\\left(\\frac{S}{K}\\right) + \\left(r - q + \\frac{1}{2}\\sigma^2\\right)T}{\\sigma\\sqrt{T}}, \\qquad d_2 = d_1 - \\sigma\\sqrt{T}\\]\nConstructors accept either a keyed record (e.g. [\"S\":55 \"K\":50 \"T\":1 \"r\":0.0025 \"sigma\":0.15], with optional \"q\") or a positional vector (55 50 1 0.0025 0.15 [q]). Precomputing \\(\\sqrt{T}\\), \\(\\sigma\\sqrt{T}\\), \\(e^{-qT}\\), \\(e^{-rT}\\), \\(\\phi(d_i)\\), and \\(\\Phi(\\pm d_i)\\) once lets every Greek be written as a single-line record scope ω.(...) using native BPL glyphs (⊽ double, ⊽⁻ halve, ⊛ natural log, * exp, √ sqrt, π pi-times).\n\n%%bpl\n#| export_bpl: true\n_on ← {⍹ ⍶}\n_apply ← {[f p] ← ω ◇ f p}\n_bind ← {[ω α] _on _apply}\n_bind_all ← {(ι₀ω) : ((⊂α) _bind¨ :ω)}\n_is_rec ← {0=≢ρω ? $f ; (•storage ι₀ω).kind ≡ \"mixed\"}\n\n_req_pos ← {∧/,ω&gt;0 ? 1×ω ; (α,\" needs to be larger than 0. Got '\",(⍕ω),\"'\") •signal \"DOMAIN\"}\n_req_nonneg ← {∧/,ω≥0 ? 1×ω ; (α,\" cannot be negative. Got '\",(⍕ω),\"'\") •signal \"DOMAIN\"}\n\n_unpack ← {\n  x ← ω ◇ ks ← [\"S\" \"K\" \"T\" \"r\" \"sigma\"]\n  _is_rec x ? q ← ((⊂\"q\") ∊ ι₀x) {α ? 1×ω.q ; 0.0} x ◇ ({1×(ω⊃x)}¨ ks) , [q] ;\n  ~((≢x) ∊ 5 6ₓ) ? (\"Expected 5 or 6 parameters, got \",⍕≢x) •signal \"LENGTH\" ;\n  q ← ((≢x) &gt; 5ₓ) {α ? 1×ω₋₁ ; 0.0} x\n  (1×¨ 5↑x) , [q]\n}\n\n_bsm_state ← {\n  [S K T r sigma q] ← _unpack ω\n  S ← \"Asset price (S)\" _req_pos S\n  K ← \"Strike price (K)\" _req_pos K\n  T ← \"Time to maturity (T)\" _req_pos T\n  sigma ← \"Volatility (sigma)\" _req_pos sigma\n  q ← \"Annual dividend yield (q)\" _req_nonneg q\n  r ← 1×r\n  sqT ← √T ◇ ssT ← sigma×sqT ◇ dq ← *-q×T ◇ dr ← *-r×T\n  d_1 ← ((⊛S÷K) + ((r-q) + ⊽⁻sigma²)×T) ÷ ssT\n  d_2 ← d_1 - ssT\n  n_1 ← pdf d_1 ◇ n_2 ← pdf d_2\n  N_1 ← cdf d_1 ◇ N_2 ← cdf d_2 ◇ M_1 ← cdf -d_1 ◇ M_2 ← cdf -d_2\n  [S: K: T: r: sigma: q: sqT: ssT: dq: dr: d_1: d_2: n_1: n_2: N_1: N_2: M_1: M_2:]\n}",
+    "crumbs": [
+      "base"
+    ]
+  },
+  {
+    "objectID": "base.html#shared-greeks",
+    "href": "base.html#shared-greeks",
+    "title": "base",
+    "section": "Shared Greeks",
+    "text": "Shared Greeks\nThe Greeks below are identical for European calls and puts under Black-Scholes-Merton.\n\nGamma (\\(\\Gamma\\)) & Dual Gamma\n\\[\\Gamma = e^{-qT}\\frac{\\phi(d_1)}{S\\sigma\\sqrt{T}}, \\qquad \\Gamma_{\\text{dual}} = e^{-rT}\\frac{\\phi(d_2)}{K\\sigma\\sqrt{T}}\\]\n\n%%bpl\n#| export_bpl: true\n_gamma ← {ω.(dq × n_1 ÷ S×ssT)}\n_dual_gamma ← {ω.(dr × n_2 ÷ K×ssT)}\n\n\n\nVega (\\(\\mathcal{V}\\)), Vanna, & Vomma\n\\[\\mathcal{V} = S e^{-qT}\\phi(d_1)\\sqrt{T}, \\qquad \\text{Vanna} = -e^{-qT}\\frac{\\phi(d_1)\\, d_2}{\\sigma}, \\qquad \\text{Vomma} = \\mathcal{V}\\frac{d_1 d_2}{\\sigma}\\]\n\n%%bpl\n#| export_bpl: true\n_vega ← {ω.(S × dq × n_1 × sqT)}\n_vanna ← {ω.(-dq × n_1 × d_2 ÷ sigma)}\n_vomma ← {ω.((_vega ω) × d_1 × d_2 ÷ sigma)}\n\n\n\nVeta & Phi (Breeden-Litzenberger)\n\\[\\text{Veta} = -S e^{-qT}\\phi(d_1)\\sqrt{T}\\left[q + \\frac{(r-q)d_1}{\\sigma\\sqrt{T}} - \\frac{1 + d_1 d_2}{2T}\\right]\\]\n\\[\\text{Phi} = e^{-rT}\\frac{1}{K}\\frac{1}{\\sqrt{2\\pi\\sigma^2 T}} e^{-\\frac{1}{2\\sigma^2 T}\\left[\\ln\\!\\left(\\frac{K}{S}\\right) - \\left((r - q) - \\frac{1}{2}\\sigma^2\\right)T\\right]^2}\\]\n\n%%bpl\n#| export_bpl: true\n_veta ← {ω.((-_vega ω) × q + ((r-q) × d_1 ÷ ssT) - (1 + d_1×d_2) ÷ ⊽T)}\n_phi ← {ω.(dr × (÷K) × (÷√π⊽ssT²) × *((-÷⊽ssT²) × ((⊛K÷S) - ((r-q) - ⊽⁻sigma²)×T)²))}\n\n\n\nSpeed, Zomma, Color, & Ultima (3rd-Order Greeks)\n\\[\\text{Speed} = -\\frac{\\Gamma}{S}\\left(\\frac{d_1}{\\sigma\\sqrt{T}} + 1\\right), \\qquad \\text{Zomma} = \\Gamma\\frac{d_1 d_2 - 1}{\\sigma}\\]\n\\[\\text{Color} = -e^{-qT}\\frac{\\phi(d_1)}{2ST\\sigma\\sqrt{T}}\\left[2qT + 1 + \\frac{2(r-q)T - d_2\\sigma\\sqrt{T}}{\\sigma\\sqrt{T}}d_1\\right]\\]\n\\[\\text{Ultima} = \\frac{-\\mathcal{V}}{\\sigma^2}\\left[d_1 d_2(1 - d_1 d_2) + d_1^2 + d_2^2\\right]\\]\n\n%%bpl\n#| export_bpl: true\n_speed ← {ω.((-(_gamma ω) ÷ S) × 1 + d_1 ÷ ssT)}\n_zomma ← {ω.((_gamma ω) × ((d_1×d_2) - 1) ÷ sigma)}\n_color ← {ω.((-dq × n_1 ÷ ⊽S×T×ssT) × 1 + (⊽q×T) + d_1 × ((⊽(r-q)×T) - d_2×ssT) ÷ ssT)}\n_ultima ← {d_12 ← ω.(d_1×d_2) ◇ ω.((-(_vega ω) ÷ sigma²) × (d_12 × 1-d_12) + d_1² + d_2²)}\n\n\n\nLambda (Gearing), Alpha (Gamma Rent), & Option Builder\n\\[\\lambda = \\Delta\\frac{S}{V}, \\qquad \\alpha = \\frac{|\\Theta|}{\\Gamma + 10^{-9}}\\]\n\n%%bpl\n#| export_bpl: true\n_SHARED ← [\"gamma\":_gamma ; \"dual_gamma\":_dual_gamma ; \"vega\":_vega ; \"vanna\":_vanna ; \"vomma\":_vomma ; \"veta\":_veta ; \"phi\":_phi ; \"speed\":_speed ; \"zomma\":_zomma ; \"color\":_color ; \"ultima\":_ultima]\n\n_lambda ← {((ω.delta 0) × ω.S) ÷ ω.price 0}\n_alpha ← {(|ω.theta 0) ÷ (ω.gamma 0) + 1e¯9}\n\n_eval_keys ← {ks ← α ◇ o ← ω ◇ ks : ({f←ω⊃o ◇ f 0}¨ ks)}\n_CORE_KEYS ← [\"delta\" \"gamma\" \"vega\" \"theta\" \"rho\"]\n_ITM_KEYS ← [\"in_the_money\" \"dual_delta\"]\n_ALL_KEYS ← [\"delta\" \"spot_delta\" \"gamma\" \"vega\" \"theta\" \"epsilon\" \"rho\" \"lambda_greek\" \"vanna\" \"charm\" \"vomma\" \"veta\" \"phi\" \"speed\" \"zomma\" \"color\" \"ultima\" \"dual_delta\" \"dual_gamma\" \"alpha\"]\n\n_fields ← {ω.([S: K: T: r: sigma: q: \"_d1\":d_1 \"_d2\":d_2])}\n\nBlackScholesBase ← {p ← _bsm_state ω ◇ (_fields p) , p _bind_all _SHARED}\n\nbsm_option ← {\n  p ← _bsm_state ω\n  o ← (_fields p) , (p _bind_all _SHARED) , p _bind_all α\n  o ← o , [\"lambda_greek\":(o _on _lambda) ; \"alpha\":(o _on _alpha)]\n  o , [\"get_core_greeks\":(o _on (_CORE_KEYS↣_eval_keys)) ; \"get_itm_proxies\":(o _on (_ITM_KEYS↣_eval_keys)) ; \"get_all_greeks\":(o _on (_ALL_KEYS↣_eval_keys))]\n}",
+    "crumbs": [
+      "base"
+    ]
+  },
+  {
+    "objectID": "base.html#tests",
+    "href": "base.html#tests",
+    "title": "base",
+    "section": "Tests",
+    "text": "Tests\nVerify pdf/cdf, parameter domain validation (positive S, K, T, sigma, non-negative q, negative r allowed), and all shared Greeks against fixtures/bsm.json.\n\n%%bpl\n_assert ← {ω ? $t ; \"assertion failed\" •signal \"ASSERT\"}\n_near ← {[tol a b] ← ω ◇ ∧/, (|a-b) ≤ tol}\n_raises_domain ← {\"DOMAIN\" :: $t ◇ _ ← ⍶ ω ◇ $f}\n_rec_set ← {[k v] ← ω ◇ (⊂k) ∊ ι₀α ? r←α ◇ (k⌷r)←v ◇ r ; α , k:v}\n\n⍝ Standard normal PDF/CDF vs closed-form erf\n_erf ← •special \"erf\"\n_xs ← ¯10 ¯8 ¯6 ¯4 ¯2 0 2 4 6 8\n_assert _near [1e¯12 ; pdf _xs ; (*-⊽⁻_xs²)÷√π2]\n_assert _near [1e¯12 ; cdf _xs ; ⊽⁻1+_erf _xs÷√2]\n\n⍝ BSM base fixture cases and parameter checks\n_bsm_cases ← (•json •nget \"./fixtures/bsm.json\").test_cases\n_ ← {\n  inp ← ω.inputs\n  _ ← {\n    _assert BlackScholesBase _raises_domain (inp _rec_set [ω 0.0])\n    _assert BlackScholesBase _raises_domain (inp _rec_set [ω (-(1⌈|ω⊃inp))])\n  }¨ [\"S\" \"K\" \"T\" \"sigma\"]\n  _assert BlackScholesBase _raises_domain (inp _rec_set [\"q\" ¯0.01])\n  _ ← BlackScholesBase (inp _rec_set [\"r\" (-|inp.r)])\n  b ← BlackScholesBase inp\n  exp ← ω.base\n  _ ← {\n    v ← ω⊃b\n    got ← (3ₓ = •nc \"v\") {α ? v 0 ; v} 0\n    _assert _near [1e¯6 ; got ; ω⊃exp]\n  }¨ ι₀exp\n}¨ _bsm_cases\n\n\"base tests passed\"",
+    "crumbs": [
+      "base"
+    ]
+  },
+  {
+    "objectID": "put.html",
+    "href": "put.html",
+    "title": "put",
+    "section": "",
+    "text": "%%bpl\n#| export_bpl: true\n_b ← •load \"../blackscholes_bpl/base.bpl\"",
+    "crumbs": [
+      "put"
+    ]
+  },
+  {
+    "objectID": "put.html#price",
+    "href": "put.html#price",
+    "title": "put",
+    "section": "Price",
+    "text": "Price\n\\[P = K e^{-rT}\\Phi(-d_2) - S e^{-qT}\\Phi(-d_1)\\]\n\n%%bpl\n#| export_bpl: true\n_price ← {ω.((K × dr × M_2) - S × dq × M_1)}",
+    "crumbs": [
+      "put"
+    ]
+  },
+  {
+    "objectID": "put.html#delta-delta-spot-delta",
+    "href": "put.html#delta-delta-spot-delta",
+    "title": "put",
+    "section": "Delta (\\(\\Delta\\)) & Spot Delta",
+    "text": "Delta (\\(\\Delta\\)) & Spot Delta\n\\[\\Delta = e^{-qT}(\\Phi(d_1) - 1), \\qquad \\Delta_{\\text{spot}} = e^{(r - q)T}(\\Phi(d_1) - 1)\\]\n\n%%bpl\n#| export_bpl: true\n_delta ← {ω.(dq × N_1 - 1)}\n_spot_delta ← {ω.((*(r-q)×T) × N_1 - 1)}",
+    "crumbs": [
+      "put"
+    ]
+  },
+  {
+    "objectID": "put.html#dual-delta-in-the-money-proxy",
+    "href": "put.html#dual-delta-in-the-money-proxy",
+    "title": "put",
+    "section": "Dual Delta & In-The-Money Proxy",
+    "text": "Dual Delta & In-The-Money Proxy\n\\[\\Delta_{\\text{dual}} = e^{-rT}\\Phi(-d_2), \\qquad P_{\\text{ITM}} = 1 - \\Phi(d_2)\\]\n\n%%bpl\n#| export_bpl: true\n_dual_delta ← {ω.(dr × M_2)}\n_itm ← 1-⊢.N_2",
+    "crumbs": [
+      "put"
+    ]
+  },
+  {
+    "objectID": "put.html#theta-theta-rho-rho-epsilon-psi",
+    "href": "put.html#theta-theta-rho-rho-epsilon-psi",
+    "title": "put",
+    "section": "Theta (\\(\\Theta\\)), Rho (\\(\\rho\\)), & Epsilon (\\(\\psi\\))",
+    "text": "Theta (\\(\\Theta\\)), Rho (\\(\\rho\\)), & Epsilon (\\(\\psi\\))\n\\[\\Theta = -e^{-qT}\\frac{S\\phi(d_1)\\sigma}{2\\sqrt{T}} + rKe^{-rT}\\Phi(-d_2) - qSe^{-qT}\\Phi(-d_1)\\]\n\\[\\rho = -KTe^{-rT}\\Phi(-d_2), \\qquad \\psi = STe^{-qT}\\Phi(-d_1)\\]\n\n%%bpl\n#| export_bpl: true\n_theta ← {ω.((-dq × S × n_1 × sigma ÷ ⊽sqT) + (r × K × dr × M_2) - q × S × dq × M_1)}\n_rho ← {ω.(-K × T × dr × M_2)}\n_epsilon ← {ω.(S × T × dq × M_1)}",
+    "crumbs": [
+      "put"
+    ]
+  },
+  {
+    "objectID": "put.html#charm",
+    "href": "put.html#charm",
+    "title": "put",
+    "section": "Charm",
+    "text": "Charm\n\\[\\text{Charm} = -q e^{-qT}\\Phi(-d_1) - e^{-qT}\\phi(d_1)\\frac{2(r-q)T - d_2\\sigma\\sqrt{T}}{2T\\sigma\\sqrt{T}}\\]\n\n%%bpl\n#| export_bpl: true\n_charm ← {ω.((-q × dq × M_1) - dq × n_1 × ((⊽(r-q)×T) - d_2×ssT) ÷ ⊽T×ssT)}",
+    "crumbs": [
+      "put"
+    ]
+  },
+  {
+    "objectID": "put.html#blackscholesput",
+    "href": "put.html#blackscholesput",
+    "title": "put",
+    "section": "BlackScholesPut",
+    "text": "BlackScholesPut\nCompose the put-specific formulas with base.bsm_option.\n\n%%bpl\n#| export_bpl: true\n_SPEC ← [\"price\":_price ; \"delta\":_delta ; \"spot_delta\":_spot_delta ; \"dual_delta\":_dual_delta ; \"theta\":_theta ; \"rho\":_rho ; \"epsilon\":_epsilon ; \"charm\":_charm ; \"in_the_money\":_itm]\n\nBlackScholesPut ← _SPEC ↣ _b.bsm_option",
+    "crumbs": [
+      "put"
+    ]
+  },
+  {
+    "objectID": "put.html#tests",
+    "href": "put.html#tests",
+    "title": "put",
+    "section": "Tests",
+    "text": "Tests\nVerify BlackScholesPut against fixtures/bsm.json, put-call parity (delta, spot delta, dual delta, ITM probability), and dividend put-theta parity.\n\n%%bpl\n_c_mod ← •load \"../blackscholes_bpl/call.bpl\"\n_assert ← {ω ? $t ; \"assertion failed\" •signal \"ASSERT\"}\n_near ← {[tol a b] ← ω ◇ ∧/, (|a-b) ≤ tol}\n_rec_set ← {[k v] ← ω ◇ (⊂k) ∊ ι₀α ? r←α ◇ (k⌷r)←v ◇ r ; α , k:v}\n\n_check_option ← {\n  [obj exp tol] ← ω\n  _ ← {f ← ω⊃obj ◇ _assert _near [tol ; f 0 ; ω⊃exp]}¨ ι₀exp\n  _ ← {\n    gf ← ω⊃obj\n    got ← gf 0\n    _assert ∧/ (ι₀got) ∊ ι₀exp\n    _ ← {_assert _near [(tol⌈1e¯5) ; ω⊃got ; ω⊃exp]}¨ ι₀got\n  }¨ [\"get_core_greeks\" \"get_itm_proxies\" \"get_all_greeks\"]\n  $t\n}\n\n_bsm_cases ← (•json •nget \"./fixtures/bsm.json\").test_cases\n_ ← {\n  inp ← ω.inputs\n  c ← _c_mod.BlackScholesCall inp\n  p ← BlackScholesPut inp\n  _assert _check_option [p ; ω.put ; 1e¯6]\n  _assert _near [1e¯5 ; (c.delta 0) - p.delta 0 ; *-inp.q × inp.T]\n  _assert _near [1e¯5 ; (c.spot_delta 0) - p.spot_delta 0 ; *(inp.r - inp.q) × inp.T]\n  _assert _near [1e¯5 ; (c.dual_delta 0) + p.dual_delta 0 ; *-inp.r × inp.T]\n  _assert (0 &lt; c.in_the_money 0) ∧ (1 &gt; c.in_the_money 0)\n  _assert (0 &lt; p.in_the_money 0) ∧ (1 &gt; p.in_the_money 0)\n  _assert (0 &lt; c.dual_delta 0) ∧ (1 &gt; c.dual_delta 0)\n  _assert (0 &lt; p.dual_delta 0) ∧ (1 &gt; p.dual_delta 0)\n  _assert _near [1e¯12 ; (c.in_the_money 0) + p.in_the_money 0 ; 1.0]\n}¨ _bsm_cases\n\n⍝ Put theta with dividend parity: call.theta - put.theta = q*S*exp(-qT) - r*K*exp(-rT)\n_inp_div ← (0⊃_bsm_cases).inputs _rec_set [\"q\" 0.05]\n_c_div ← _c_mod.BlackScholesCall _inp_div\n_p_div ← BlackScholesPut _inp_div\n_lhs ← (_c_div.theta 0) - _p_div.theta 0\n_rhs ← (_inp_div.q × _inp_div.S × *-_inp_div.q × _inp_div.T) - _inp_div.r × _inp_div.K × *-_inp_div.r × _inp_div.T\n_assert _near [1e¯6 ; _lhs ; _rhs]\n\n\"put tests passed\"",
+    "crumbs": [
+      "put"
+    ]
+  },
+  {
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "blackscholes-bpl",
+    "section": "",
+    "text": "blackscholes-bpl is a native BasedPL port of blackscholes implementing European Black-Scholes-Merton call (BlackScholesCall) and put (BlackScholesPut) option pricing, all first-, second-, and third-order Greeks, and in-the-money proxies.",
+    "crumbs": [
+      "blackscholes-bpl"
+    ]
+  },
+  {
+    "objectID": "index.html#model",
+    "href": "index.html#model",
+    "title": "blackscholes-bpl",
+    "section": "Model",
+    "text": "Model\nWith asset price \\(S\\), strike price \\(K\\), time to maturity \\(T\\) (in years), risk-free rate \\(r\\), volatility \\(\\sigma\\), continuous dividend yield \\(q\\), and standard normal CDF \\(\\Phi(\\cdot)\\):\n\\[d_1 = \\frac{\\ln\\!\\left(\\frac{S}{K}\\right) + \\left(r - q + \\frac{1}{2}\\sigma^2\\right)T}{\\sigma\\sqrt{T}}, \\qquad d_2 = d_1 - \\sigma\\sqrt{T}\\]\n\\[C = S e^{-qT}\\Phi(d_1) - K e^{-rT}\\Phi(d_2), \\qquad P = K e^{-rT}\\Phi(-d_2) - S e^{-qT}\\Phi(-d_1)\\]",
+    "crumbs": [
+      "blackscholes-bpl"
+    ]
+  },
+  {
+    "objectID": "index.html#installation",
+    "href": "index.html#installation",
+    "title": "blackscholes-bpl",
+    "section": "Installation",
+    "text": "Installation\npip install git+https://github.com/CarloLepelaars/blackscholes-bpl.git",
+    "crumbs": [
+      "blackscholes-bpl"
+    ]
+  },
+  {
+    "objectID": "index.html#usage",
+    "href": "index.html#usage",
+    "title": "blackscholes-bpl",
+    "section": "Usage",
+    "text": "Usage\nIn SolveIt or Jupyter, load the extension once (this registers %%bpl and calls •load on the installed blackscholes_bpl.bpl):\n%load_ext blackscholes_bpl\nBoth constructors accept either a keyed record (with optional \"q\" defaulting to 0.0) or a positional vector, and pervade natively over BPL arrays.\n\nCall\n%%bpl\ncall ← BlackScholesCall [\"S\":55 \"K\":50 \"T\":1 \"r\":0.0025 \"sigma\":0.15]\ncall.price 0            ⍝ 6.339414296\ncall.delta 0            ⍝ 0.7664078085\ncall.spot_delta 0       ⍝ 0.7683262251\ncall.charm 0            ⍝ 0.08326777178\ncall.get_core_greeks 0\n\n\nPut\n%%bpl\nput ← BlackScholesPut 55 50 1 0.0025 0.15\nput.price 0             ⍝ 1.214570416\nput.delta 0             ⍝ ¯0.2335921915\nput.spot_delta 0        ⍝ ¯0.2341769026\nput.charm 0             ⍝ 0.08326777178\nput.get_all_greeks 0\n\n\nVectorized Evaluation\nBecause every formula uses pervasive BPL primitives, passing an array for any parameter evaluates all points at once:\n%%bpl\ncalls ← BlackScholesCall [\"S\":45 50 55 60 ; \"K\":50 ; \"T\":1 ; \"r\":0.0025 ; \"sigma\":0.15]\ncalls.price 0           ⍝ 1.038445154 3.048368302 6.339414296 10.55483634\n\n\nStandalone BPL (•load)\nIn the bpl CLI or BPL Jupyter kernel, load blackscholes_bpl.bpl directly with •load (get the installed path via python -c \"import blackscholes_bpl; print(blackscholes_bpl.PATH)\"):\n[BlackScholesCall: BlackScholesPut:] ← •load \"path/to/blackscholes_bpl.bpl\"",
+    "crumbs": [
+      "blackscholes-bpl"
+    ]
+  },
+  {
+    "objectID": "index.html#disclaimer",
+    "href": "index.html#disclaimer",
+    "title": "blackscholes-bpl",
+    "section": "Disclaimer",
+    "text": "Disclaimer\nSoftware is provided AS IS under an MIT license. Always verify results before using third-party libraries in high-stakes situations.",
+    "crumbs": [
+      "blackscholes-bpl"
+    ]
+  },
+  {
+    "objectID": "call.html",
+    "href": "call.html",
+    "title": "call",
+    "section": "",
+    "text": "%%bpl\n#| export_bpl: true\n_b ← •load \"../blackscholes_bpl/base.bpl\"",
+    "crumbs": [
+      "call"
+    ]
+  },
+  {
+    "objectID": "call.html#price",
+    "href": "call.html#price",
+    "title": "call",
+    "section": "Price",
+    "text": "Price\n\\[C = S e^{-qT}\\Phi(d_1) - K e^{-rT}\\Phi(d_2)\\]\n\n%%bpl\n#| export_bpl: true\n_price ← {ω.((S × dq × N_1) - K × dr × N_2)}",
+    "crumbs": [
+      "call"
+    ]
+  },
+  {
+    "objectID": "call.html#delta-delta-spot-delta",
+    "href": "call.html#delta-delta-spot-delta",
+    "title": "call",
+    "section": "Delta (\\(\\Delta\\)) & Spot Delta",
+    "text": "Delta (\\(\\Delta\\)) & Spot Delta\n\\[\\Delta = e^{-qT}\\Phi(d_1), \\qquad \\Delta_{\\text{spot}} = e^{(r - q)T}\\Phi(d_1)\\]\n\n%%bpl\n#| export_bpl: true\n_delta ← {ω.(dq × N_1)}\n_spot_delta ← {ω.((*(r-q)×T) × N_1)}",
+    "crumbs": [
+      "call"
+    ]
+  },
+  {
+    "objectID": "call.html#dual-delta-in-the-money-proxy",
+    "href": "call.html#dual-delta-in-the-money-proxy",
+    "title": "call",
+    "section": "Dual Delta & In-The-Money Proxy",
+    "text": "Dual Delta & In-The-Money Proxy\n\\[\\Delta_{\\text{dual}} = e^{-rT}\\Phi(d_2), \\qquad P_{\\text{ITM}} = \\Phi(d_2)\\]\n\n%%bpl\n#| export_bpl: true\n_dual_delta ← {ω.(dr × N_2)}\n_itm ← ⊢.N_2",
+    "crumbs": [
+      "call"
+    ]
+  },
+  {
+    "objectID": "call.html#theta-theta-rho-rho-epsilon-psi",
+    "href": "call.html#theta-theta-rho-rho-epsilon-psi",
+    "title": "call",
+    "section": "Theta (\\(\\Theta\\)), Rho (\\(\\rho\\)), & Epsilon (\\(\\psi\\))",
+    "text": "Theta (\\(\\Theta\\)), Rho (\\(\\rho\\)), & Epsilon (\\(\\psi\\))\n\\[\\Theta = -e^{-qT}\\frac{S\\phi(d_1)\\sigma}{2\\sqrt{T}} - rKe^{-rT}\\Phi(d_2) + qSe^{-qT}\\Phi(d_1)\\]\n\\[\\rho = KTe^{-rT}\\Phi(d_2), \\qquad \\psi = -STe^{-qT}\\Phi(d_1)\\]\n\n%%bpl\n#| export_bpl: true\n_theta ← {ω.(((-dq × S × n_1 × sigma ÷ ⊽sqT) - r × K × dr × N_2) + q × S × dq × N_1)}\n_rho ← {ω.(K × T × dr × N_2)}\n_epsilon ← {ω.(-S × T × dq × N_1)}",
+    "crumbs": [
+      "call"
+    ]
+  },
+  {
+    "objectID": "call.html#charm",
+    "href": "call.html#charm",
+    "title": "call",
+    "section": "Charm",
+    "text": "Charm\n\\[\\text{Charm} = q e^{-qT}\\Phi(d_1) - e^{-qT}\\phi(d_1)\\frac{2(r-q)T - d_2\\sigma\\sqrt{T}}{2T\\sigma\\sqrt{T}}\\]\n\n%%bpl\n#| export_bpl: true\n_charm ← {ω.((q × dq × N_1) - dq × n_1 × ((⊽(r-q)×T) - d_2×ssT) ÷ ⊽T×ssT)}",
+    "crumbs": [
+      "call"
+    ]
+  },
+  {
+    "objectID": "call.html#blackscholescall",
+    "href": "call.html#blackscholescall",
+    "title": "call",
+    "section": "BlackScholesCall",
+    "text": "BlackScholesCall\nCompose the call-specific formulas with base.bsm_option.\n\n%%bpl\n#| export_bpl: true\n_SPEC ← [\"price\":_price ; \"delta\":_delta ; \"spot_delta\":_spot_delta ; \"dual_delta\":_dual_delta ; \"theta\":_theta ; \"rho\":_rho ; \"epsilon\":_epsilon ; \"charm\":_charm ; \"in_the_money\":_itm]\n\nBlackScholesCall ← _SPEC ↣ _b.bsm_option",
+    "crumbs": [
+      "call"
+    ]
+  },
+  {
+    "objectID": "call.html#tests",
+    "href": "call.html#tests",
+    "title": "call",
+    "section": "Tests",
+    "text": "Tests\nVerify BlackScholesCall against fixtures/bsm.json (no dividend and with dividend), get_core_greeks, get_itm_proxies, get_all_greeks, positional arguments, and vectorized BPL array inputs.\n\n%%bpl\n_assert ← {ω ? $t ; \"assertion failed\" •signal \"ASSERT\"}\n_near ← {[tol a b] ← ω ◇ ∧/, (|a-b) ≤ tol}\n\n_check_option ← {\n  [obj exp tol] ← ω\n  _ ← {f ← ω⊃obj ◇ _assert _near [tol ; f 0 ; ω⊃exp]}¨ ι₀exp\n  _ ← {\n    gf ← ω⊃obj\n    got ← gf 0\n    _assert ∧/ (ι₀got) ∊ ι₀exp\n    _ ← {_assert _near [(tol⌈1e¯5) ; ω⊃got ; ω⊃exp]}¨ ι₀got\n  }¨ [\"get_core_greeks\" \"get_itm_proxies\" \"get_all_greeks\"]\n  $t\n}\n\n_bsm_cases ← (•json •nget \"./fixtures/bsm.json\").test_cases\n_ ← {_assert _check_option [(BlackScholesCall ω.inputs) ; ω.call ; 1e¯6]}¨ _bsm_cases\n\n⍝ Positional and vectorized array evaluation\n_c_pos ← BlackScholesCall 55 50 1 0.0025 0.15\n_c_rec ← BlackScholesCall (0⊃_bsm_cases).inputs\n_assert _near [1e¯12 ; _c_pos.price 0 ; _c_rec.price 0]\n\n_cv ← BlackScholesCall [\"S\":50 55 60 ; \"K\":50 ; \"T\":1 ; \"r\":0.0025 ; \"sigma\":0.15]\n_assert 3ₓ = ≢_cv.price 0\n_assert _near [1e¯12 ; (_cv.price 0)₁ ; _c_pos.price 0]\n\n\"call tests passed\"",
+    "crumbs": [
+      "call"
+    ]
+  }
+]
