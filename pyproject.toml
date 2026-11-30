@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "blackscholes-bpl"
+dynamic = ["version"]
+description = "Black-Scholes-Merton, Black-76, binary options, and option structures in native BPL (BasedPL)"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+authors = [{name = "Carlo Lepelaars", email = "info@carlolepelaars.nl"}]
+keywords = ['nbdev', 'basedpl', 'bpl', 'blackscholes', 'options', 'greeks', 'finance']
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+]
+dependencies = [
+    "basedpl>=0.1.95",
+]
+
+[project.optional-dependencies]
+dev = ["fastcore>=1.7"]
+
+[project.urls]
+Repository = "https://github.com/CarloLepelaars/blackscholes-bpl"
+Documentation = "https://CarloLepelaars.github.io/blackscholes-bpl/"
+
+[project.entry-points.nbdev]
+blackscholes_bpl = "blackscholes_bpl._modidx:d"
+
+[tool.setuptools.dynamic]
+version = {attr = "blackscholes_bpl.__version__"}
+
+[tool.setuptools.packages.find]
+include = ["blackscholes_bpl"]
+
+[tool.setuptools.package-data]
+blackscholes_bpl = ["*.bpl"]
+
+[tool.nbdev]
+nbs_path = "nbs"
+lib_path = "blackscholes_bpl"
+export_procs = ["blackscholes_bpl._export:ExportBplProc"]

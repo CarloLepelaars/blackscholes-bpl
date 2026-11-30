@@ -1,0 +1,14 @@
+project:
+  output-dir: _docs
+
+website:
+  title: "blackscholes-bpl"
+  site-url: "https://CarloLepelaars.github.io/blackscholes-bpl"
+  description: "Black-Scholes-Merton, Black-76, binary options, and option structures in native BPL (BasedPL)"
+  repo-branch: main
+  repo-url: "https://github.com/CarloLepelaars/blackscholes-bpl"
+
+format-links:
+  - html
+  - format: commonmark
+    text: Markdown

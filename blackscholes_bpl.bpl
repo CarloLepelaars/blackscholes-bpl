@@ -1,0 +1,3 @@
+⍝ Top-level entry point for `•load "blackscholes-bpl/blackscholes_bpl.bpl"` or `•load "blackscholes_bpl.bpl"`.
+
+[BlackScholesCall: Black_76Call: BinaryCall: BlackScholesPut: Black_76Put: BinaryPut: BlackScholesStraddleLong: BlackScholesStraddleShort: BlackScholesStrangleLong: BlackScholesStrangleShort: BlackScholesButterflyLong: BlackScholesButterflyShort: BlackScholesIronCondorLong: BlackScholesIronCondorShort: BlackScholesBullSpread: BlackScholesBearSpread: BlackScholesCalendarCallSpread: BlackScholesCalendarPutSpread: BlackScholesIronButterflyLong: BlackScholesIronButterflyShort:] ← •load "./blackscholes_bpl/blackscholes_bpl.bpl"

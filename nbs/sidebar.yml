@@ -1,0 +1,13 @@
+website:
+  sidebar:
+    contents:
+      - index.ipynb
+      - 00_base.ipynb
+      - 01_call.ipynb
+      - 02_put.ipynb
+      - 03_straddle.ipynb
+      - 04_strangle.ipynb
+      - 05_spread.ipynb
+      - 06_butterfly.ipynb
+      - 07_iron_butterfly.ipynb
+      - 08_iron_condor.ipynb
